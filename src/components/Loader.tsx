@@ -28,7 +28,7 @@ const Loader: React.FC<LoaderProps> = ({ isLoading }) => {
         <img
   src="/images/IPage Vision.png"
   alt="IPage Vision Logo"
-  className="w-48 h-48 md:w-72 md:h-72 lg:w-96 lg:h-96 object-contain animate-pulse drop-shadow-lg relative"
+  className="w-44 h-44 md:w-64 md:h-64 lg:w-80 lg:h-80 object-contain animate-pulse drop-shadow-lg relative"
   style={{ filter: 'drop-shadow(0 0 24px #00ffff88)', zIndex: 1 }}
 />
 

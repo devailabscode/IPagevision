@@ -42,7 +42,7 @@ const Header: React.FC = () => {
           <img
             src="/images/IPage Vision.png"
             alt="IPage Vision Logo"
-            className="h-16 w-auto scale-150 origin-left"
+            className="h-16 w-auto"
 
           />
 
