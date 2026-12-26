@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 
 type Project = {
@@ -18,13 +18,24 @@ const PROJECTS: Project[] = [
   // { id: 'pro7', title: 'Vensa Breeze', url: 'https://www.ipageums.com/360Viz/Vensa/Breeze/', image: 'https://ipagevision.s3.ap-south-1.amazonaws.com/Vensa+Breeze.png' },
   { id: 'pro8', title: 'Poulomi Palazzo', url: 'https://www.ipageums.com/360Viz/PoulomiPalazzo/', image: 'https://ipagevision.s3.ap-south-1.amazonaws.com/Poulomi+Palazzo.png' },
   { id: 'pro9', title: 'Aspire Ameya', url: 'https://www.ipageums.com/360Viz/AspireAmeya/', image: 'https://ipagevision.s3.ap-south-1.amazonaws.com/Aspire+Ameya.png' },
-  { id: 'pro10', title: 'Anvita High 9', url: 'https://www.ipageums.com/360Viz/AnvitaHigh9/', image: '/images/high9-slider-4.jpg.jpeg' },
+  { id: 'pro10', title: 'Anvita High 9', url: 'https://www.ipageums.com/360Viz/AnvitaHigh9/', image: '/img/anvita-high9.webp' },
   { id: 'pro11', title: 'Ooty', url: 'https://www.ipageums.com/360Viz/Ooty/Realion/', image: 'https://ipagevision.s3.ap-south-1.amazonaws.com/Ooty.png' },
 
 ];
 
 const Project360: React.FC = () => {
   const [activeUrl, setActiveUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!activeUrl) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setActiveUrl(null);
+    window.addEventListener('keydown', onKey);
+    document.body.style.overflow = 'hidden';
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      document.body.style.overflow = '';
+    };
+  }, [activeUrl]);
 
   return (
     <div className="container mx-auto px-6 md:px-12 py-8 text-white">
@@ -55,7 +66,7 @@ const Project360: React.FC = () => {
                 </div>
                 <div className="flex items-center justify-between">
                   <div>
-                    <h3 className="text-xl font-semibold">{p.title}</h3>
+                    <h2 className="text-xl font-semibold">{p.title}</h2>
                     <p className="text-sm text-gray-400">Click to open</p>
                   </div>
                   <span className="text-orange-400">→</span>
@@ -79,6 +90,7 @@ const Project360: React.FC = () => {
             title="360 Project"
             src={activeUrl}
             className="w-full h-full border-0"
+            allow="accelerometer; gyroscope; magnetometer; xr-spatial-tracking; fullscreen"
             allowFullScreen
           />
         </div>

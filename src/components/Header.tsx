@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
-import { Menu, X } from 'lucide-react'; // hamburger & close icons
+import { Menu, X } from 'lucide-react';
+import { MAIN_LINKS } from '../constants';
 
 const Header: React.FC = () => {
   const [isScrolled, setIsScrolled] = useState(false);
@@ -32,7 +33,7 @@ const Header: React.FC = () => {
 
   return (
     <header
-      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${isVisible ? 'translate-y-0' : '-translate-y-full'
+      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${isVisible || isMenuOpen ? 'translate-y-0' : '-translate-y-full'
         } ${isScrolled ? 'bg-white shadow-md' : 'bg-white'
         }`}
     >
@@ -43,54 +44,33 @@ const Header: React.FC = () => {
             src="/images/IPage Vision.png"
             alt="IPage Vision Logo"
             className="h-16 w-auto"
-
           />
-
         </Link>
 
-        {/* Hamburger Icon (Mobile) */}
-        <div className="md:hidden">
-          {isMenuOpen ? (
-            <X
-              size={30}
-              className="text-black cursor-pointer"
-              onClick={() => setIsMenuOpen(false)}
-            />
-          ) : (
-            <Menu
-              size={30}
-              className="text-black cursor-pointer"
-              onClick={() => setIsMenuOpen(true)}
-            />
-          )}
-        </div>
+        <button
+          type="button"
+          className="lg:hidden p-2 -mr-2 text-black"
+          aria-label={isMenuOpen ? 'Close menu' : 'Open menu'}
+          aria-expanded={isMenuOpen}
+          aria-controls="mobile-menu"
+          onClick={() => setIsMenuOpen(!isMenuOpen)}
+        >
+          {isMenuOpen ? <X size={30} /> : <Menu size={30} />}
+        </button>
 
-        {/* Desktop Menu */}
-        <nav className="hidden md:flex gap-6 lg:gap-8 text-base lg:text-lg font-semibold text-black">
-          <Link to="/#about-us" className="hover:text-orange-400 transition-colors">About us</Link>
-          <Link to="/#works" className="hover:text-orange-400 transition-colors">Projects</Link>
-          <Link to="/360" className="hover:text-orange-400 transition-colors">360°Viz</Link>
-          <Link to="/360-video" className="hover:text-orange-400 transition-colors">360° Video</Link>
-          <Link to="/#services" className="hover:text-orange-400 transition-colors">Services</Link>
-
-          <Link to="/#workflow" className="hover:text-orange-400 transition-colors">Workflow</Link>
-          <Link to="/#clients" className="hover:text-orange-400 transition-colors">Clients</Link>
-          <Link to="/#contact" className="hover:text-orange-400 transition-colors">Contact</Link>
+        <nav aria-label="Main" className="hidden lg:flex gap-6 xl:gap-8 text-base xl:text-lg font-semibold text-black">
+          {MAIN_LINKS.map((l) => (
+            <Link key={l.href} to={l.href} className="hover:text-orange-600 transition-colors whitespace-nowrap">{l.name}</Link>
+          ))}
         </nav>
       </div>
 
-      {/* Mobile Dropdown Menu */}
       {isMenuOpen && (
-        <div className="md:hidden bg-white shadow-md text-black flex flex-col items-center py-4 space-y-4 text-lg font-semibold">
-          <Link to="/#about-us" onClick={() => setIsMenuOpen(false)}>About us</Link>
-          <Link to="/#works" onClick={() => setIsMenuOpen(false)}>Projects</Link>
-          <Link to="/#services" onClick={() => setIsMenuOpen(false)}>Services</Link>
-          <Link to="/360" onClick={() => setIsMenuOpen(false)}>360°Viz</Link>
-          <Link to="/360-video" onClick={() => setIsMenuOpen(false)}>360° Video</Link>
-          <Link to="/#workflow" onClick={() => setIsMenuOpen(false)}>Workflow</Link>
-          <Link to="/#clients" onClick={() => setIsMenuOpen(false)}>Clients</Link>
-          <Link to="/#contact" onClick={() => setIsMenuOpen(false)}>Contact</Link>
-        </div>
+        <nav id="mobile-menu" aria-label="Main" className="lg:hidden bg-white shadow-md text-black flex flex-col items-center py-2 text-lg font-semibold">
+          {MAIN_LINKS.map((l) => (
+            <Link key={l.href} to={l.href} className="w-full text-center py-3" onClick={() => setIsMenuOpen(false)}>{l.name}</Link>
+          ))}
+        </nav>
       )}
     </header>
   );

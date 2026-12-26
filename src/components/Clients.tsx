@@ -32,7 +32,8 @@ const Clients: React.FC<ClientsProps> = ({ logos }) => {
               <img
                 src={logo.src}
                 alt={`Client logo ${index + 1}`}
-                className={`object-contain opacity-80 hover:opacity-100 cursor-pointer transition-opacity duration-300 ${logo.size || 'h-12'}`}
+                loading="lazy"
+                className={`object-contain opacity-80 hover:opacity-100 transition-opacity duration-300 ${logo.size || 'h-12'}`}
               />
             </div>
           ))}

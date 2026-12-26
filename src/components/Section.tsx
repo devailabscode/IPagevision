@@ -18,7 +18,7 @@ const Section: React.FC<SectionProps> = ({
   imagePosition = 'left',
   textAlign // No default, we'll handle it in the style
 }) => {
-  const [ref, isVisible] = useIntersectionObserver({ threshold: 0.2, triggerOnce: true });
+  const [ref, isVisible] = useIntersectionObserver({ threshold: 0.1, triggerOnce: true });
 
   // Default to justify for all sections, but allow override
   const appliedTextAlign = textAlign || 'justify';
@@ -38,7 +38,7 @@ const Section: React.FC<SectionProps> = ({
 
   const imageContent = imageUrl && (
     <div className={`relative h-96 md:h-full w-full overflow-hidden transition-all duration-700 ease-out delay-200 ${isVisible ? 'opacity-100 scale-100' : 'opacity-0 scale-95'}`}>
-      <img src={imageUrl} alt={title} className="absolute inset-0 w-full h-full object-cover" />
+      <img src={imageUrl} alt="" loading="lazy" className="absolute inset-0 w-full h-full object-cover" />
     </div>
   );
 

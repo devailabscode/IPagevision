@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 
 type VideoItem = {
@@ -36,6 +36,17 @@ const VIDEOS: VideoItem[] = [
 const Video360: React.FC = () => {
   const [activeVideo, setActiveVideo] = useState<VideoItem | null>(null);
 
+  useEffect(() => {
+    if (!activeVideo) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setActiveVideo(null);
+    window.addEventListener('keydown', onKey);
+    document.body.style.overflow = 'hidden';
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      document.body.style.overflow = '';
+    };
+  }, [activeVideo]);
+
   return (
     <div className="container mx-auto px-6 md:px-12 py-8 text-white min-h-[70vh]">
       {!activeVideo && (
@@ -62,7 +73,7 @@ const Video360: React.FC = () => {
                 </div>
                 <div className="flex items-center justify-between">
                   <div>
-                    <h3 className="text-xl font-semibold">{v.title}</h3>
+                    <h2 className="text-xl font-semibold">{v.title}</h2>
                     <p className="text-sm text-gray-400">Click to open</p>
                   </div>
                   <span className="text-orange-400">→</span>

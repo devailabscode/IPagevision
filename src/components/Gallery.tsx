@@ -1,309 +1,148 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import { Download, ChevronLeft, ChevronRight } from 'lucide-react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { Download, ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { GalleryImage } from '../types';
-
 
 interface GalleryProps {
   images: GalleryImage[];
 }
 
+// Images per row and how long one full scroll takes. The last row takes whatever is left.
+const ROWS = [
+  { count: 2, seconds: 20 },
+  { count: 6, seconds: 60 },
+  { count: 4, seconds: 50 },
+  { count: Infinity, seconds: 40 },
+];
+
 const Gallery: React.FC<GalleryProps> = ({ images }) => {
-  const [lightboxOpen, setLightboxOpen] = useState(false);
-  const [selectedImage, setSelectedImage] = useState<GalleryImage | null>(null);
-  const [currentLightboxImages, setCurrentLightboxImages] = useState<GalleryImage[]>([]);
+  const [lightbox, setLightbox] = useState<{ row: GalleryImage[]; index: number } | null>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const openerRef = useRef<HTMLElement | null>(null);
+  const isOpen = lightbox !== null;
 
-  // Distribute images into rows with specified counts
-  const row1Count = 2;
-  const row2Count = 6;
-  const row3Count = 4;
-  const row4Count = 5;
+  let start = 0;
+  const rows = ROWS.map(({ count, seconds }) => {
+    const row = images.slice(start, start + count);
+    start += count;
+    return { row, seconds };
+  }).filter(({ row }) => row.length > 0);
 
-  const row1 = images.slice(0, row1Count);
-  const row2 = images.slice(row1Count, row1Count + row2Count);
-  const row3 = images.slice(row1Count + row2Count, row1Count + row2Count + row3Count);
-  const row4 = images.slice(row1Count + row2Count + row2Count, row1Count + row2Count + row3Count + row4Count);
-
-  // All rows use the same image size as row 1
-  const imageHeight = 'h-[500px]';
-  const imageWidth = 'w-[calc(50vw-1rem)]'; // Same as row 1 (2 images per row)
-
-  const openLightbox = (image: GalleryImage, rowImages: GalleryImage[]) => {
-    setSelectedImage(image);
-    setCurrentLightboxImages(rowImages);
-    setLightboxOpen(true);
-  };
-
-  const handleDownload = async (e: React.MouseEvent, image: GalleryImage) => {
-    e.stopPropagation();
-
-    // Clean filename: "title_id.jpg"
-    const fileName = `${image.title.replace(/[^a-z0-9]/gi, '_').toLowerCase()}_${image.id}.jpg`;
-
-    try {
-      // 1. Fetch the image data. 
-      // Adding a timestamp (?t=...) is essential for S3 cross-origin downloads
-      // because it prevents the browser from using a restricted cached version.
-      const response = await fetch(`${image.src}?t=${Date.now()}`, {
-        method: 'GET',
-        mode: 'cors'
-      });
-
-      if (!response.ok) throw new Error('Download failed');
-
-      const blob = await response.blob();
-
-      // 2. Create a local temporary URL for the downloaded blob
-      const blobUrl = window.URL.createObjectURL(blob);
-
-      // 3. Trigger the browser to save the file
-      const link = document.createElement('a');
-      link.href = blobUrl;
-      link.download = fileName;
-      document.body.appendChild(link);
-      link.click();
-
-      // 4. Cleanup
-      document.body.removeChild(link);
-      setTimeout(() => window.URL.revokeObjectURL(blobUrl), 200);
-
-    } catch (error) {
-      console.error('Direct download failed:', error);
-      // Fallback that doesn't use target="_blank" to try and avoid new tab
-      const link = document.createElement('a');
-      link.href = image.src;
-      link.download = fileName;
-      link.click();
-    }
-  };
-
-  const handlePrev = useCallback((e?: React.MouseEvent | KeyboardEvent) => {
-    if (e && 'stopPropagation' in e) e.stopPropagation();
-    if (!selectedImage || currentLightboxImages.length === 0) return;
-    const currentIndex = currentLightboxImages.findIndex(img => img.id === selectedImage.id);
-    const prevIndex = (currentIndex - 1 + currentLightboxImages.length) % currentLightboxImages.length;
-    setSelectedImage(currentLightboxImages[prevIndex]);
-  }, [selectedImage, currentLightboxImages]);
-
-  const handleNext = useCallback((e?: React.MouseEvent | KeyboardEvent) => {
-    if (e && 'stopPropagation' in e) e.stopPropagation();
-    if (!selectedImage || currentLightboxImages.length === 0) return;
-    const currentIndex = currentLightboxImages.findIndex(img => img.id === selectedImage.id);
-    const nextIndex = (currentIndex + 1) % currentLightboxImages.length;
-    setSelectedImage(currentLightboxImages[nextIndex]);
-  }, [selectedImage, currentLightboxImages]);
+  const close = useCallback(() => setLightbox(null), []);
+  const step = useCallback((by: number) => {
+    setLightbox((l) => l && { ...l, index: (l.index + by + l.row.length) % l.row.length });
+  }, []);
 
   useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (!lightboxOpen) return;
-      if (e.key === 'ArrowLeft') handlePrev(e);
-      if (e.key === 'ArrowRight') handleNext(e);
-      if (e.key === 'Escape') setLightboxOpen(false);
+    if (!isOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'ArrowLeft') step(-1);
+      if (e.key === 'ArrowRight') step(1);
+      if (e.key === 'Escape') close();
     };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [lightboxOpen, handlePrev, handleNext]);
+    window.addEventListener('keydown', onKey);
+    document.body.style.overflow = 'hidden';
+    closeRef.current?.focus();
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      document.body.style.overflow = '';
+      openerRef.current?.focus({ preventScroll: true });
+    };
+  }, [isOpen, step, close]);
+
+  const selected = lightbox && lightbox.row[lightbox.index];
 
   return (
     <div className="bg-black py-8 overflow-hidden">
-      {/* Row 1: 2 images, scroll left to right */}
-      <div className="relative mb-4 overflow-hidden">
-        <div className="flex animate-scroll-left-row1">
-          {[...row1, ...row1].map((image, index) => (
-            <div
-              key={`row1-${image.id}-${index}`}
-              className="relative overflow-hidden group flex-shrink-0 mx-1 cursor-pointer"
-              onClick={() => openLightbox(image, row1)}
-            >
-              <div className={`${imageHeight} ${imageWidth}`}>
-                <img
-                  src={image.src}
-                  alt={image.title}
-                  className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black via-transparent to-transparent opacity-70"></div>
-                <div className="absolute bottom-0 left-0 p-6 text-white transition-opacity duration-300">
-                  <h3 className="text-xl font-bold">{image.title}</h3>
-                  <p className="text-gray-300">{image.subtitle}</p>
-                </div>
-              </div>
-            </div>
-          ))}
+      {rows.map(({ row, seconds }, r) => (
+        <div key={r} className="gallery-row relative mb-4 last:mb-0 overflow-hidden">
+          <div className={`gallery-track ${r % 2 ? 'is-right' : ''}`} style={{ animationDuration: `${seconds}s` }}>
+            {/* The row is drawn twice so the scroll loops without a gap; the copy is hidden from screen readers. */}
+            {[...row, ...row].map((image, i) => {
+              const isCopy = i >= row.length;
+              return (
+                <button
+                  type="button"
+                  key={`${image.id}-${i}`}
+                  className="relative overflow-hidden group flex-shrink-0 mx-1 cursor-pointer text-left h-[300px] w-[80vw] md:h-[500px] md:w-[calc(50vw-1rem)]"
+                  aria-label={`View ${image.title}, ${image.subtitle}`}
+                  aria-hidden={isCopy || undefined}
+                  tabIndex={isCopy ? -1 : undefined}
+                  onClick={(e) => {
+                    openerRef.current = e.currentTarget;
+                    setLightbox({ row, index: i % row.length });
+                  }}
+                >
+                  <img
+                    src={image.src}
+                    alt=""
+                    loading="lazy"
+                    className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
+                  />
+                  <span className="absolute inset-0 bg-gradient-to-t from-black via-transparent to-transparent opacity-70"></span>
+                  <span className="absolute bottom-0 left-0 p-6 text-white">
+                    <span className="block text-xl font-bold">{image.title}</span>
+                    <span className="block text-gray-300">{image.subtitle}</span>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
         </div>
-      </div>
+      ))}
 
-      {/* Row 2: 6 images, scroll right to left */}
-      <div className="relative mb-4 overflow-hidden">
-        <div className="flex animate-scroll-right-row2">
-          {[...row2, ...row2].map((image, index) => (
-            <div
-              key={`row2-${image.id}-${index}`}
-              className="relative overflow-hidden group flex-shrink-0 mx-1 cursor-pointer"
-              onClick={() => openLightbox(image, row2)}
-            >
-              <div className={`${imageHeight} ${imageWidth}`}>
-                <img
-                  src={image.src}
-                  alt={image.title}
-                  className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black via-transparent to-transparent opacity-70"></div>
-                <div className="absolute bottom-0 left-0 p-6 text-white transition-opacity duration-300">
-                  <h3 className="text-xl font-bold">{image.title}</h3>
-                  <p className="text-gray-300">{image.subtitle}</p>
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* Row 3: 4 images, scroll left to right */}
-      <div className="relative mb-4 overflow-hidden">
-        <div className="flex animate-scroll-left-row3">
-          {[...row3, ...row3].map((image, index) => (
-            <div
-              key={`row3-${image.id}-${index}`}
-              className="relative overflow-hidden group flex-shrink-0 mx-1 cursor-pointer"
-              onClick={() => openLightbox(image, row3)}
-            >
-              <div className={`${imageHeight} ${imageWidth}`}>
-                <img
-                  src={image.src}
-                  alt={image.title}
-                  className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black via-transparent to-transparent opacity-70"></div>
-                <div className="absolute bottom-0 left-0 p-6 text-white transition-opacity duration-300">
-                  <h3 className="text-xl font-bold">{image.title}</h3>
-                  <p className="text-gray-300">{image.subtitle}</p>
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* Row 4: 5 images, scroll right to left */}
-      <div className="relative overflow-hidden">
-        <div className="flex animate-scroll-right-row4">
-          {[...row4, ...row4].map((image, index) => (
-            <div
-              key={`row4-${image.id}-${index}`}
-              className="relative overflow-hidden group flex-shrink-0 mx-1 cursor-pointer"
-              onClick={() => openLightbox(image, row4)}
-            >
-              <div className={`${imageHeight} ${imageWidth}`}>
-                <img
-                  src={image.src}
-                  alt={image.title}
-                  className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black via-transparent to-transparent opacity-70"></div>
-                <div className="absolute bottom-0 left-0 p-6 text-white transition-opacity duration-300">
-                  <h3 className="text-xl font-bold">{image.title}</h3>
-                  <p className="text-gray-300">{image.subtitle}</p>
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* Lightbox Popup */}
-      {lightboxOpen && selectedImage && (
+      {selected && (
         <div
-          className="fixed inset-0 bg-black bg-opacity-90 z-50 flex items-center justify-center p-4"
-          onClick={() => setLightboxOpen(false)}
+          role="dialog"
+          aria-modal="true"
+          aria-label={`${selected.title}, ${selected.subtitle}`}
+          className="fixed inset-0 bg-black bg-opacity-90 z-[60] flex flex-col items-center justify-center p-4"
+          onClick={close}
         >
-          <div className="absolute top-4 right-4 flex items-center gap-6 z-10">
-            <button
-              className="text-white hover:text-gray-300 transition-all duration-300 hover:scale-110"
-              onClick={(e) => handleDownload(e, selectedImage)}
-              title="Download Image"
+          <div className="absolute top-4 right-4 flex items-center gap-4 z-10" onClick={(e) => e.stopPropagation()}>
+            <a
+              href={selected.full}
+              download
+              className="p-2 text-white hover:text-gray-300 transition-colors"
+              aria-label="Download image"
+              title="Download image"
             >
               <Download size={24} />
-            </button>
-            <button
-              className="text-white text-4xl leading-none hover:text-gray-300 transition-all duration-300 hover:scale-110"
-              onClick={() => setLightboxOpen(false)}
-            >
-              &times;
+            </a>
+            <button ref={closeRef} type="button" className="p-2 text-white hover:text-gray-300 transition-colors" onClick={close} aria-label="Close">
+              <X size={28} />
             </button>
           </div>
 
-          {/* Navigation Arrows */}
           <button
-            className="absolute left-2 md:left-4 top-1/2 -translate-y-1/2 text-white p-2 rounded-full hover:bg-white/10 transition-all duration-300 z-10"
-            onClick={(e) => handlePrev(e)}
-            title="Previous Image"
+            type="button"
+            className="absolute left-2 md:left-4 top-1/2 -translate-y-1/2 text-white p-2 rounded-full bg-black/40 hover:bg-white/10 transition-colors z-10"
+            onClick={(e) => { e.stopPropagation(); step(-1); }}
+            aria-label="Previous image"
           >
             <ChevronLeft className="w-8 h-8 md:w-12 md:h-12" />
           </button>
           <button
-            className="absolute right-2 md:right-4 top-1/2 -translate-y-1/2 text-white p-2 rounded-full hover:bg-white/10 transition-all duration-300 z-10"
-            onClick={(e) => handleNext(e)}
-            title="Next Image"
+            type="button"
+            className="absolute right-2 md:right-4 top-1/2 -translate-y-1/2 text-white p-2 rounded-full bg-black/40 hover:bg-white/10 transition-colors z-10"
+            onClick={(e) => { e.stopPropagation(); step(1); }}
+            aria-label="Next image"
           >
             <ChevronRight className="w-8 h-8 md:w-12 md:h-12" />
           </button>
 
-          <div className="relative max-w-6xl max-h-[90vh] w-full flex items-center justify-center">
-            <img
-              src={selectedImage.src}
-              alt={selectedImage.title}
-              className="max-h-[80vh] max-w-full object-contain"
-            />
-            <div className="absolute bottom-4 left-0 right-0 text-center text-white">
-              <h3 className="text-2xl font-bold">{selectedImage.title}</h3>
-              <p className="text-gray-300">{selectedImage.subtitle}</p>
-            </div>
+          <img
+            key={selected.id}
+            src={selected.full}
+            alt={`${selected.title}, ${selected.subtitle}`}
+            className="max-h-[78vh] max-w-full object-contain"
+            onClick={(e) => e.stopPropagation()}
+          />
+          <div className="mt-4 text-center text-white">
+            <p className="text-2xl font-bold">{selected.title}</p>
+            <p className="text-gray-300">{selected.subtitle}</p>
           </div>
         </div>
       )}
-
-      <style jsx>{`
-        @keyframes scrollLeft {
-          0% { transform: translateX(0); }
-          100% { transform: translateX(-50%); }
-        }
-        
-        @keyframes scrollRight {
-          0% { transform: translateX(-50%); }
-          100% { transform: translateX(0); }
-        }
-
-        /* Row 1: 2 images → 20s */
-        .animate-scroll-left-row1 {
-          animation: scrollLeft 20s linear infinite;
-          display: inline-flex;
-        }
-        
-        /* Row 2: 6 images → 60s */
-        .animate-scroll-right-row2 {
-          animation: scrollRight 60s linear infinite;
-          display: inline-flex;
-        }
-        
-        /* Row 3: 4 images → 50s */
-        .animate-scroll-left-row3 {
-          animation: scrollLeft 50s linear infinite;
-          display: inline-flex;
-        }
-        
-        /* Row 4: 5 images → 40s */
-        .animate-scroll-right-row4 {
-          animation: scrollRight 40s linear infinite;
-          display: inline-flex;
-        }
-
-        /* Pause animation on hover */
-        .animate-scroll-left-row1:hover,
-        .animate-scroll-right-row2:hover,
-        .animate-scroll-left-row3:hover,
-        .animate-scroll-right-row4:hover {
-          animation-play-state: paused;
-        }
-      `}</style>
     </div>
   );
 };

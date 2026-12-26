@@ -22,7 +22,7 @@ const Loader: React.FC<LoaderProps> = ({ isLoading }) => {
             filter: 'blur(24px)',
             zIndex: 0,
             pointerEvents: 'none',
-            animation: 'glowPulse 2s infinite alternate',
+            animation: 'glow-pulse 2s infinite alternate',
           }}
         ></div>
         <img
@@ -31,13 +31,6 @@ const Loader: React.FC<LoaderProps> = ({ isLoading }) => {
   className="w-44 h-44 md:w-64 md:h-64 lg:w-80 lg:h-80 object-contain animate-pulse drop-shadow-lg relative"
   style={{ filter: 'drop-shadow(0 0 24px #00ffff88)', zIndex: 1 }}
 />
-
-        <style>{`
-          @keyframes glowPulse {
-            0% { opacity: 0.7; }
-            100% { opacity: 1; }
-          }
-        `}</style>
       </div>
     </div>
   );

@@ -1,20 +1,19 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
-</div>
+# IPage Vision website
 
-# Run and deploy your AI Studio app
+Source of https://www.ipagevision.com. React, Vite and Tailwind CSS, hosted on Vercel. Changes to `main` go live automatically.
 
-This contains everything you need to run your app locally.
+## Run locally
 
-View your app in AI Studio: https://ai.studio/apps/drive/1etu6_O6ZevjGjop9sk3rjyA6TAowQT-D
+1. `npm install`
+2. `npm run dev`
 
-## Run Locally
+`npm run build` writes the finished site to `dist`, with one HTML file per page, `404.html` and `sitemap.xml`.
 
-**Prerequisites:**  Node.js
+## Where things are
 
+- Page titles and search descriptions: `src/seo.ts`. A new page needs an entry here and a route in `src/App.tsx`.
+- Menu links, gallery renders and client logos: `src/constants.ts`.
+- Contact email and WhatsApp number used by the forms: `src/enquiry.ts`.
+- Web-sized images: `public/img`, made by `node scripts/optimise-images.mjs` from the originals.
 
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+The chat widget in `src/components/chatbotComponents` is not connected. Never put a service key in this code: everything in it is public.

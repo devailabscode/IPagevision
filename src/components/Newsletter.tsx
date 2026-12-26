@@ -1,13 +1,16 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useIntersectionObserver } from '../hooks/useIntersectionObserver';
+import { CONTACT_EMAIL, mailtoUrl } from '../enquiry';
 
 const Newsletter: React.FC = () => {
   const [ref, isVisible] = useIntersectionObserver({ threshold: 0.2, triggerOnce: true });
+  const [email, setEmail] = useState('');
+  const [opened, setOpened] = useState(false);
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    // In a real app, you would handle the form submission here.
-    alert('Thank you for subscribing!');
+    window.location.href = mailtoUrl('Newsletter sign-up', `Please add ${email} to the IPage Vision newsletter.`);
+    setOpened(true);
   };
 
   return (
@@ -17,26 +20,30 @@ const Newsletter: React.FC = () => {
         <p className="text-lg text-gray-400 max-w-2xl mx-auto mb-8">
           Get the latest updates on our projects, insights from the industry, and exclusive content delivered right to your inbox.
         </p>
-        <form 
-          className="max-w-lg mx-auto flex flex-col sm:flex-row items-center gap-4"
-          onSubmit={handleSubmit}
-        >
+        <form className="max-w-lg mx-auto flex flex-col sm:flex-row items-center gap-4" onSubmit={handleSubmit}>
           <label htmlFor="email-input" className="sr-only">Email address</label>
           <input
             id="email-input"
             type="email"
+            autoComplete="email"
             placeholder="Enter your email address"
-            className="w-full px-4 py-3 bg-gray-900 border border-gray-700 text-white rounded-none placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-white focus:border-transparent transition-all"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            className="w-full px-4 py-3 bg-gray-900 border border-gray-700 text-white rounded-none placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-white focus:border-transparent transition-all"
             required
-            aria-label="Email Address"
           />
           <button
             type="submit"
             className="w-full sm:w-auto bg-white text-black px-8 py-3 font-semibold hover:bg-gray-200 transition-colors duration-300 flex-shrink-0"
           >
-            Subscribe
+            Subscribe by email
           </button>
         </form>
+        <p role="status" className="mt-4 text-gray-300 min-h-[1.5rem]">
+          {opened && (
+            <>Press send in your email app to finish. If it didn't open, write to <a className="underline" href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.</>
+          )}
+        </p>
       </div>
     </div>
   );
