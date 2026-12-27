@@ -1,12 +1,11 @@
 import React from 'react';
 import { FaWhatsapp } from 'react-icons/fa6';
-
-const WHATSAPP_URL = 'https://wa.me/918332875134?text=Hi';
+import { whatsappUrl } from '../enquiry';
 
 const WhatsAppButton: React.FC = () => {
   return (
     <a
-      href={WHATSAPP_URL}
+      href={whatsappUrl('Hi')}
       target="_blank"
       rel="noopener noreferrer"
       aria-label="Chat with us on WhatsApp"

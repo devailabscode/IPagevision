@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { FaWhatsapp } from 'react-icons/fa6';
 import SocialLinks from './SocialLinks';
-import { CONTACT_EMAIL, mailtoUrl, whatsappUrl } from '../enquiry';
+import { CONTACT_EMAIL, OFFICE_PHONE, WHATSAPP_CONTACT, WHATSAPP_NUMBER, mailtoUrl, telUrl, whatsappUrl } from '../enquiry';
 
 const FIELD = 'w-full px-3 py-2 rounded bg-[#23201b] text-white border border-orange-500 focus:outline-none focus:border-white focus:ring-1 focus:ring-white placeholder-gray-400 text-base md:text-sm';
 const LABEL = 'block text-orange-300 mb-1';
@@ -36,6 +36,19 @@ const ContactCTA: React.FC = () => {
             Tell us about your project in the form, then send it by email or WhatsApp. You can also write to{' '}
             <a className="underline hover:text-white" href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.
           </p>
+          <dl className="text-lg text-gray-200 space-y-1">
+            <div className="flex flex-wrap gap-x-2">
+              <dt className="text-gray-400">WhatsApp:</dt>
+              <dd>
+                {WHATSAPP_CONTACT},{' '}
+                <a className="hover:text-white whitespace-nowrap" href={telUrl(WHATSAPP_NUMBER)}>{WHATSAPP_NUMBER}</a>
+              </dd>
+            </div>
+            <div className="flex flex-wrap gap-x-2">
+              <dt className="text-gray-400">Office:</dt>
+              <dd><a className="hover:text-white whitespace-nowrap" href={telUrl(OFFICE_PHONE)}>{OFFICE_PHONE}</a></dd>
+            </div>
+          </dl>
           <div className="flex justify-center pt-4">
             <a
               href={whatsappUrl("Hi, I'm interested in your services.")}

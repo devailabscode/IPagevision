@@ -1,4 +1,5 @@
 import React from 'react';
+import { OFFICE_PHONE } from '../enquiry';
 
 const TermsAndConditions: React.FC = () => (
   <div className="max-w-3xl mx-auto px-4 py-12 text-white">
@@ -92,7 +93,7 @@ const TermsAndConditions: React.FC = () => (
         <div className="text-gray-400">
           <p>IPage Vision</p>
           <p>Address: IPage Vision Head Studio, Blk 641A, Punggol Drive, Singapore 821641</p>
-          <p>Phone: +65 8216 1261</p>
+          <p>Phone: {OFFICE_PHONE}</p>
           <p>Email: bd@ipagevision.com</p>
         </div>
       </li>

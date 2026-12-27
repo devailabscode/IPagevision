@@ -20,7 +20,7 @@ const Footer: React.FC = () => (
       </ul>
 
       <div className="pt-8 mt-8 border-t border-gray-800 flex flex-col md:flex-row justify-between items-center gap-4">
-        <p className="text-sm">&copy; {new Date().getFullYear()} IPage Vision Visual Solutions Inc. All rights reserved.</p>
+        <p className="text-sm">&copy; {new Date().getFullYear()} IPage UM Services Pvt. Ltd. All rights reserved.</p>
         <div className="flex space-x-6 text-sm">
           <Link to="/terms-and-conditions" className="hover:text-white">Terms & Conditions</Link>
           <Link to="/privacy-policy" className="hover:text-white">Privacy Policy</Link>
